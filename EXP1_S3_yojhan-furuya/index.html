@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TareaFlix</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <header class="text-center py-3 bg-dark text-white">TareaFlix</header>
+
+  <div class="container my-4">
+    <div class="row g-4" id="peliculas"></div>
+    <div id="detalle" class="mt-5"></div>
+  </div>
+
+  <script>
+    //  tagged template
+    function resumen(strings, ...values) {
+      return strings.reduce((texto, str, i) => {
+        let valor = values[i] || "";
+        if (typeof valor === "string" && valor.length > 50) {
+          valor = valor.slice(0, 50) + "..."; // corta texto
+        }
+        return texto + str + valor;
+      }, "");
+    }
+
+    async function cargarPeliculas() {
+      const respuesta = await fetch("https://ghibliapi.vercel.app/films");
+      const peliculas = await respuesta.json();
+
+      const contenedor = document.getElementById("peliculas");
+      const detalle = document.getElementById("detalle");
+
+      peliculas.forEach(peli => {
+        //  template literals con interpolación
+        const card = `
+          <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+            <div class="card h-100" 
+                 data-titulo="${peli.title}" 
+                 data-anio="${peli.release_date}" 
+                 data-descripcion="${peli.description}" 
+                 data-imagen="${peli.image}">
+              <img src="${peli.image}" alt="${peli.title}" class="card-img-top">
+              <div class="p-2">
+                ${resumen`
+                  <h5>${peli.title} (${peli.release_date})</h5>
+                  <p>${peli.description}</p>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+        contenedor.innerHTML += card;
+      });
+
+      
+      contenedor.addEventListener("click", e => {
+        const card = e.target.closest(".card");
+        if (!card) return;
+
+        detalle.innerHTML = `
+          <div class="row g-4">
+            <div class="col-md-4">
+              <img src="${card.dataset.imagen}" alt="${card.dataset.titulo}" class="img-fluid">
+            </div>
+            <div class="col-md-8">
+              <h3>${card.dataset.titulo} (${card.dataset.anio})</h3>
+              <p>${card.dataset.descripcion}</p>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    cargarPeliculas();
+  </script>
+
+</body>
+</html>
